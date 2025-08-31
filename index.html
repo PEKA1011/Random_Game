@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>랜덤 뽑기</title>
+    <style>
+        body {
+            background-color: #f0f8ff;
+            text-align: center;
+            font-family: Arial, sans-serif;
+            padding-top: 50px;
+        }
+
+        button {
+            background-color: #ff6347;
+            color: white;
+            padding: 15px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.3s;
+            margin: 10px;
+        }
+
+        button:active {
+            transform: scale(0.9);
+            background-color: #e5533d;
+        }
+
+        button:disabled {
+            background-color: gray;
+            cursor: not-allowed;
+        }
+
+        .flash-btn {
+            animation: flashBtnAnim 0.3s ease;
+        }
+
+        @keyframes flashBtnAnim {
+            0% { transform: scale(1); background-color: #ff6347; }
+            50% { transform: scale(1.3); background-color: gold; }
+            100% { transform: scale(1); background-color: #ff6347; }
+        }
+
+        #result {
+            margin-top: 30px;
+            font-size: 26px;
+            font-weight: bold;
+            min-height: 40px;
+        }
+
+        #coin {
+            margin-top: 20px;
+            font-size: 22px;
+            font-weight: bold;
+            color: green;
+        }
+
+        #upgrade {
+            margin-top: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            color: blue;
+        }
+
+        #shop {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .shop-item {
+            margin: 10px;
+        }
+
+        #effect {
+            margin-top: 15px;
+            font-size: 20px;
+            color: purple;
+            min-height: 24px;
+        }
+
+        .flash {
+            animation: flashAnim 0.6s ease;
+        }
+
+        @keyframes flashAnim {
+            0%   { transform: scale(1); color: black; }
+            30%  { transform: scale(1.5); color: gold; }
+            60%  { transform: scale(0.8); color: red; }
+            100% { transform: scale(1); color: black; }
+        }
+    </style>
+</head>
+<body>
+    <h1>🎰 랜덤 뽑기 게임 🎰</h1>
+    <button id="drawBtn" onclick="startCountdown()">랜덤 뽑기</button>
+    <button id="oneCoinBtn" onclick="addCoin()">1코인 추가</button>
+    <button onclick="toggleShop()">🛒 상점</button>
+
+    <div id="result"></div>
+    <div id="coin">💰 코인: 0</div>
+    <div id="upgrade">⚙️ 업그레이드: 없음</div>
+    <div id="effect"></div>
+
+    <div id="shop">
+        <h2>상점</h2>
+        <div class="shop-item"><button onclick="buyItem('speedPotion')">스피드 물약 (20코인) - 5초간 초당 코인 5개</button></div>
+        <div class="shop-item"><button onclick="buyItem('doubleCoin')">더블 코인 부적 (15코인) - 10초간 랜덤 뽑기 2배</button></div>
+        <div class="shop-item"><button onclick="buyItem('luckyStar')">행운의 별 (25코인) - 다음 3번 행운 확률 증가</button></div>
+        <div class="shop-item"><button onclick="buyItem('autoBoost')">자동 코인 강화 (30코인) - 30초간 자동 코인 2배</button></div>
+        <div class="shop-item"><button onclick="buyItem('coinBox')">즉시 코인 상자 (10코인) - 코인 +10</button></div>
+    </div>
+
+    <script>
+        let coins = 0;
+        let autoCoin = 0;
+        let autoInterval = null;
+
+        // 아이템 상태
+        let speedPotionActive = false;
+        let doubleCoinActive = false;
+        let luckyStarCount = 0;
+        let autoBoostActive = false;
+
+        function startCountdown() {
+            const resultDiv = document.getElementById("result");
+            const effectDiv = document.getElementById("effect");
+            const button = document.getElementById("drawBtn");
+            let results = ["🎉 당첨!", "❌ 꽝!", "🍀 행운의 코인!", "⭐ 특별 보너스!"];
+
+            // 행운의 별 효과 적용
+            if (luckyStarCount > 0) {
+                results.push("🍀 행운의 코인!"); // 확률 증가
+                luckyStarCount--;
+            }
+
+            let countdown = 3;
+            button.disabled = true;
+            resultDiv.innerText = countdown;
+            resultDiv.classList.remove("flash");
+
+            const timer = setInterval(() => {
+                countdown--;
+                if (countdown > 0) {
+                    resultDiv.innerText = countdown;
+                } else {
+                    clearInterval(timer);
+
+                    const randomIndex = Math.floor(Math.random() * results.length);
+                    let pick = results[randomIndex];
+
+                    // 더블 코인 적용
+                    if (doubleCoinActive) {
+                        if (pick === "🎉 당첨!") pick = "🎉 당첨! x2";
+                        if (pick === "⭐ 특별 보너스!") pick = "⭐ 특별 보너스! x2";
+                        if (pick === "🍀 행운의 코인!") pick = "🍀 행운의 코인! x2";
+                    }
+
+                    resultDiv.innerText = pick;
+                    resultDiv.classList.add("flash");
+
+                    // 코인 계산
+                    if (pick.includes("🎉 당첨!")) coins += doubleCoinActive ? 2 : 1;
+                    else if (pick.includes("⭐ 특별 보너스!")) coins += doubleCoinActive ? 6 : 3;
+                    else if (pick.includes("🍀 행운의 코인!")) coins += doubleCoinActive ? 20 : 10;
+
+                    button.disabled = false;
+                    updateCoin();
+                }
+            }, 1000);
+        }
+
+        function addCoin() {
+            coins += 1;
+            updateCoin();
+
+            const btn = document.getElementById("oneCoinBtn");
+            btn.classList.remove("flash-btn");
+            void btn.offsetWidth;
+            btn.classList.add("flash-btn");
+        }
+
+        function updateCoin() {
+            document.getElementById("coin").innerText = "💰 코인: " + coins;
+            let newAutoCoin = Math.floor(coins / 10);
+            if (newAutoCoin > autoCoin) {
+                autoCoin = newAutoCoin;
+                startAutoCoin();
+                document.getElementById("upgrade").innerText =
+                    "⚙️ 업그레이드: 자동 " + autoCoin + "코인씩!";
+            }
+        }
+
+        function startAutoCoin() {
+            if (autoInterval) clearInterval(autoInterval);
+            autoInterval = setInterval(() => {
+                coins += autoCoin;
+                updateCoin();
+            }, 3000);
+        }
+
+        function toggleShop() {
+            const shop = document.getElementById("shop");
+            shop.style.display = shop.style.display === "none" ? "block" : "none";
+        }
+
+        function buyItem(item) {
+            const effectDiv = document.getElementById("effect");
+
+            if (item === "speedPotion" && coins >= 20) {
+                coins -= 20;
+                updateCoin();
+                effectDiv.innerText = "⚡ 스피드 물약 활성!";
+                if (!speedPotionActive) {
+                    speedPotionActive = true;
+                    let spInterval = setInterval(() => { coins += 5; updateCoin(); }, 1000);
+                    setTimeout(() => { clearInterval(spInterval); speedPotionActive = false; effectDiv.innerText = ""; }, 5000);
+                }
+            } else if (item === "doubleCoin" && coins >= 15) {
+                coins -= 15;
+                updateCoin();
+                doubleCoinActive = true;
+                effectDiv.innerText = "💰 더블 코인 활성!";
+                setTimeout(() => { doubleCoinActive = false; effectDiv.innerText = ""; }, 10000);
+            } else if (item === "luckyStar" && coins >= 25) {
+                coins -= 25;
+                updateCoin();
+                luckyStarCount += 3;
+                effectDiv.innerText = "🌟 행운의 별 활성! 다음 3번 확률 증가";
+                setTimeout(() => { effectDiv.innerText = ""; }, 5000);
+            } else if (item === "autoBoost" && coins >= 30) {
+                coins -= 30;
+                updateCoin();
+                autoCoin *= 2;
+                autoBoostActive = true;
+                effectDiv.innerText = "🤖 자동 코인 2배 활성!";
+                setTimeout(() => { autoCoin = Math.floor(coins / 10); autoBoostActive = false; effectDiv.innerText = ""; }, 30000);
+            } else if (item === "coinBox" && coins >= 10) {
+                coins -= 10;
+                coins += 10;
+                updateCoin();
+                effectDiv.innerText = "🎁 코인 상자 획득!";
+                setTimeout(() => { effectDiv.innerText = ""; }, 2000);
+            } else {
+                alert("코인이 부족합니다!");
+            }
+        }
+    </script>
+</body>
+</html>
